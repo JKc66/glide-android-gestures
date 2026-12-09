@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glide</string>
+    <string name="tile_label">Glide</string>
+    <string name="shortcut_short">Enable Glide</string>
+    <string name="shortcut_long">Enable Glide Gestures</string>
+    <string name="service_desc">Ultra-lightweight edge navigation gestures for Android.</string>
+</resources>
