@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -62,11 +63,20 @@ public class GestureService extends AccessibilityService
     private float density = 3.0f;
     private float touchSlop = 24f;
     private int currentImeBottom = 0;
+    private boolean stripsTouchable = true;
+    private long lastTouchOffTime = 0L;
 
     private final Runnable imeSyncRunnable = new Runnable() {
         @Override
         public void run() {
             syncImeHeight();
+        }
+    };
+
+    private final Runnable restoreTouchRunnable = new Runnable() {
+        @Override
+        public void run() {
+            restoreStripsTouchable();
         }
     };
 
@@ -87,6 +97,9 @@ public class GestureService extends AccessibilityService
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (!stripsTouchable && (SystemClock.uptimeMillis() - lastTouchOffTime) > 1200L) {
+            restoreStripsTouchable();
+        }
         syncImeHeight();
         handler.removeCallbacks(imeSyncRunnable);
         handler.postDelayed(imeSyncRunnable, 240L);
@@ -181,6 +194,7 @@ public class GestureService extends AccessibilityService
         removeOverlays();
         refreshDisplayMetrics();
         currentImeBottom = readImeBottomPx();
+        stripsTouchable = true;
 
         waveView = new GestureWaveView(this);
         GlideTheme swipeT = GesturePrefs.getTheme(this);
@@ -212,20 +226,59 @@ public class GestureService extends AccessibilityService
         safeUpdateView(bottomStrip, makeEdgeParams(GestureWaveView.Edge.BOTTOM));
     }
 
-    private void dispatchDirectStroke(float x1, float y1, float x2, float y2, long durationMs) {
-        try {
-            long dur = Math.max(40L, Math.min(700L, durationMs));
-            Path p = new Path();
-            p.moveTo(x1, y1);
-            p.lineTo(x2, y2);
-            GestureDescription.StrokeDescription stroke =
-                    new GestureDescription.StrokeDescription(p, 0L, dur);
-            GestureDescription desc = new GestureDescription.Builder()
-                    .addStroke(stroke)
-                    .build();
-            dispatchGesture(desc, null, null);
-        } catch (Throwable ignored) {
+    private void restoreStripsTouchable() {
+        if (!stripsTouchable) {
+            stripsTouchable = true;
+            updateStripLayoutsOnly();
         }
+    }
+
+    private void passStrokeThrough(
+            final float x1, final float y1,
+            final float x2, final float y2,
+            final long durationMs) {
+        final long dur = Math.max(40L, Math.min(700L, durationMs));
+        stripsTouchable = false;
+        lastTouchOffTime = SystemClock.uptimeMillis();
+        updateStripLayoutsOnly();
+        handler.removeCallbacks(restoreTouchRunnable);
+        handler.postDelayed(restoreTouchRunnable, 260L + dur);
+
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    Path p = new Path();
+                    p.moveTo(x1, y1);
+                    p.lineTo(x2, y2);
+                    GestureDescription.StrokeDescription stroke =
+                            new GestureDescription.StrokeDescription(p, 0L, dur);
+                    GestureDescription desc = new GestureDescription.Builder()
+                            .addStroke(stroke)
+                            .build();
+                    boolean ok = dispatchGesture(desc, new GestureResultCallback() {
+                        @Override
+                        public void onCompleted(GestureDescription gestureDescription) {
+                            handler.removeCallbacks(restoreTouchRunnable);
+                            restoreStripsTouchable();
+                        }
+
+                        @Override
+                        public void onCancelled(GestureDescription gestureDescription) {
+                            handler.removeCallbacks(restoreTouchRunnable);
+                            restoreStripsTouchable();
+                        }
+                    }, null);
+                    if (!ok) {
+                        handler.removeCallbacks(restoreTouchRunnable);
+                        restoreStripsTouchable();
+                    }
+                } catch (Throwable ignored) {
+                    handler.removeCallbacks(restoreTouchRunnable);
+                    restoreStripsTouchable();
+                }
+            }
+        }, 42L);
     }
 
     private void safeUpdateView(View v, WindowManager.LayoutParams lp) {
@@ -304,14 +357,19 @@ public class GestureService extends AccessibilityService
             grav = Gravity.BOTTOM | Gravity.LEFT;
         }
 
+        int flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+        if (!stripsTouchable) {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        }
+
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 w, h,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                flags,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = grav;
         lp.x = 0;
@@ -401,7 +459,7 @@ public class GestureService extends AccessibilityService
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event == null) return false;
+            if (event == null || event.getDeviceId() < 0) return false;
             try {
                 return handleTouchEvent(event);
             } catch (Throwable ignored) {
@@ -413,6 +471,7 @@ public class GestureService extends AccessibilityService
         }
 
         private boolean handleTouchEvent(MotionEvent event) {
+            if (!stripsTouchable) return false;
             int act = event.getActionMasked();
             float rawX = event.getRawX();
             float rawY = event.getRawY();
@@ -533,9 +592,9 @@ public class GestureService extends AccessibilityService
                         toRun.perform(GestureService.this);
                     } else if (!wasEverArmed) {
                         if (wasScroll || maxOrtho > touchSlop) {
-                            dispatchDirectStroke(startX, startY, lastX, lastY, elapsed);
+                            passStrokeThrough(startX, startY, lastX, lastY, elapsed);
                         } else if (maxTravel <= touchSlop * 1.4f && elapsed <= 700L) {
-                            dispatchDirectStroke(startX, startY, startX + 1.0f, startY, elapsed);
+                            passStrokeThrough(startX, startY, startX + 1.0f, startY, elapsed);
                         }
                     }
                 }
