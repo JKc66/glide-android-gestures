@@ -30,6 +30,7 @@ public final class GesturePrefs {
     public static final String KEY_ANIM_STYLE = "g_anim_style";
     public static final String KEY_AUTO_RESTORE_MODE = "g_auto_restore_mode";
     public static final String KEY_IME_AVOID = "g_ime_avoid";
+    public static final String KEY_LOCKSCREEN_GESTURES = "g_lockscreen_gestures";
 
     public static final String KEY_USER_ENABLED = "u_user_enabled";
     public static final String KEY_NAV_BAR_STYLE = "u_nav_bar_style";
@@ -184,6 +185,14 @@ public final class GesturePrefs {
 
     public static void setImeAvoidEnabled(Context ctx, boolean enabled) {
         prefs(ctx).edit().putBoolean(KEY_IME_AVOID, enabled).apply();
+    }
+
+    public static boolean isLockscreenGesturesEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_LOCKSCREEN_GESTURES, true);
+    }
+
+    public static void setLockscreenGesturesEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_LOCKSCREEN_GESTURES, enabled).apply();
     }
 
     public static boolean isTileAdded(Context ctx) {

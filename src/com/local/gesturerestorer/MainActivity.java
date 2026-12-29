@@ -88,6 +88,7 @@ public class MainActivity extends Activity {
 
     private TextView[] barModePills = new TextView[3];
     private LiquidToggleView imeAvoidToggle;
+    private LiquidToggleView lockscreenToggle;
     private TextView navBarSub;
     private View svcDot;
     private TextView svcStatus;
@@ -812,6 +813,43 @@ public class MainActivity extends Activity {
             }
         });
         sysCard.addView(imeRow);
+        UiKit.addDivider(this, sysCard);
+
+        LinearLayout lockRow = new LinearLayout(this);
+        lockRow.setOrientation(LinearLayout.HORIZONTAL);
+        lockRow.setGravity(Gravity.CENTER_VERTICAL);
+        lockRow.setPadding(UiKit.dp(this, 14), UiKit.dp(this, 13), UiKit.dp(this, 14), UiKit.dp(this, 13));
+        lockRow.setBackground(UiKit.makeRipple(this, empty.getConstantState().newDrawable().mutate(), "#18FFFFFF", 12));
+        LinearLayout lockCol = new LinearLayout(this);
+        lockCol.setOrientation(LinearLayout.VERTICAL);
+        lockCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView lockT = new TextView(this);
+        lockT.setText("Lock Screen Back & Home");
+        lockT.setTextSize(14f);
+        lockT.setTextColor(Color.parseColor("#E4E4E7"));
+        lockCol.addView(lockT);
+        TextView lockS = new TextView(this);
+        lockS.setText("Allow Back & Home in lock-screen apps (Camera, etc.)");
+        lockS.setTextSize(11.5f);
+        lockS.setTextColor(Color.parseColor("#71717A"));
+        lockCol.addView(lockS);
+        lockRow.addView(lockCol);
+
+        lockscreenToggle = new LiquidToggleView(this);
+        lockscreenToggle.setClickable(false);
+        lockscreenToggle.setFocusable(false);
+        lockRow.addView(lockscreenToggle);
+        UiKit.attachTouchFeedback(lockRow);
+        lockRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                HapticHelper.pulse(MainActivity.this, false);
+                boolean next = !GesturePrefs.isLockscreenGesturesEnabled(MainActivity.this);
+                GesturePrefs.setLockscreenGesturesEnabled(MainActivity.this, next);
+                lockscreenToggle.setChecked(next, true);
+            }
+        });
+        sysCard.addView(lockRow);
         col.addView(sysCard);
 
         UiKit.addSectionHeader(this, col, "TOOLS & OPTIONAL SETUP");
@@ -1013,6 +1051,7 @@ public class MainActivity extends Activity {
 
         autoRestoreVal.setText(GesturePrefs.autoRestoreLabel(GesturePrefs.getAutoRestoreMode(this)) + "  ▾");
         if (imeAvoidToggle != null) imeAvoidToggle.setChecked(GesturePrefs.isImeAvoidEnabled(this), false);
+        if (lockscreenToggle != null) lockscreenToggle.setChecked(GesturePrefs.isLockscreenGesturesEnabled(this), false);
 
         updateBottomVisibility();
         bindActionRow(leftQuickRow, GesturePrefs.KEY_LEFT_QUICK, GestureAction.BACK);

@@ -26,6 +26,7 @@
 - **3 Animation Styles** — `Fluid Blob`, `Minimal Pill`, and `Edge Glow`.
 - **Release-to-Trigger Hold & Comfort** — Swipe-and-hold arms after the Hold Delay with a haptic confirmation buzz and live hold-icon morph, then executes when you release (slide back to edge to cancel). Tunable Edge Width (`10–26dp`), Swipe Distance (`18–48dp`), and Hold Delay (`150–500ms` with one-tap Reset).
 - **Self-Healing & Quick Tile Rescue** — Automatic crash/reboot detection & AccessibilityService force-rebind, configurable Auto-Restore schedule (`Off` / `Boot Only` / `15 min` / `1 hour`), and a `+ Tile` Quick Settings rescue toggle in Control Center.
+- **Lock Screen Back & Home** — Safely navigate out of lock-screen Camera or notifications while blocking unsafe hold/unlocked actions (toggleable in Settings).
 - **Self-healing Pass-Through** — Safe `FLAG_NOT_TOUCHABLE` + `deviceId < 0` filtering prevents synthetic touch feedback loops on Android 16 / HyperOS 3.
 - **Zero Bloat** — Compiled directly against Android framework APIs (~71 KB signed release APK).
 
@@ -64,10 +65,10 @@
 > **Google Play Protect Notice (Sideloading Accessibility Apps)**  
 > Because Glide uses Android's `AccessibilityService` to detect edge swipes and is currently distributed outside Google Play, **Google Play Protect / Enhanced Fraud Protection** on Android 13–16 may show *"App blocked to protect your device"* when opening the `.apk` from a Browser or File Manager.  
 > - If your device shows **More details → Install anyway**, you can install from there.  
-> - If only **OK** is shown (strict File Manager/Browser sideload block), install via **ADB** (`adb install glide-v3.8.apk`) or via **Shizuku** (using an installer like **Obtainium** or **Install with Options**), which are not blocked by the browser/file-manager restriction.  
+> - If only **OK** is shown (strict File Manager/Browser sideload block), install via **ADB** (`adb install glide-v3.9.apk`) or via **Shizuku** (using an installer like **Obtainium** or **Install with Options**), which are not blocked by the browser/file-manager restriction.  
 > - On Android 13+, if Accessibility is grayed out after sideloading, open **App Info → ⋮ (top right) → Allow restricted settings**.
 
-1. Download **`glide-v3.8.apk`** from [Releases](https://github.com/JKc66/glide-android-gestures/releases/latest) and install it (via ADB / Shizuku if File Manager is blocked by Play Protect).
+1. Download **`glide-v3.9.apk`** from [Releases](https://github.com/JKc66/glide-android-gestures/releases/latest) and install it (via ADB / Shizuku if File Manager is blocked by Play Protect).
 2. Open **Glide**, tap **Gestures Off**, and enable **Glide** in Android Accessibility Settings.
 3. Optional: add the **Quick Settings Tile** inside **Settings** for 1-tap toggle or rescue from Control Center.
 4. *(Optional, no root)* To hide Android's stock 3-button navigation bar automatically (HyperOS / MIUI with third-party launchers such as Nova Launcher) and enable reboot auto-restore, grant `WRITE_SECURE_SETTINGS` once via ADB or Shizuku:

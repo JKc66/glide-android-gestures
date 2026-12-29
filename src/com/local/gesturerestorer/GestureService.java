@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -392,6 +393,11 @@ public class GestureService extends AccessibilityService
         return km != null && km.isKeyguardLocked();
     }
 
+    private boolean isScreenInteractive() {
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
+    }
+
     private final class EdgeStripView extends View {
         private final GestureWaveView.Edge edge;
         private boolean tracking = false;
@@ -477,12 +483,25 @@ public class GestureService extends AccessibilityService
             float rawY = event.getRawY();
 
             if (act == MotionEvent.ACTION_DOWN) {
-                if (isKeyguardLocked()) {
+                if (!isScreenInteractive()) {
                     tracking = false;
                     return false;
                 }
-                syncImeHeight();
+                boolean locked = isKeyguardLocked();
+                if (locked && !GesturePrefs.isLockscreenGesturesEnabled(GestureService.this)) {
+                    tracking = false;
+                    return false;
+                }
+                if (!locked) {
+                    syncImeHeight();
+                }
                 resolveActions(rawX);
+                if (locked) {
+                    if (quickAction != GestureAction.BACK && quickAction != GestureAction.HOME) {
+                        quickAction = GestureAction.NONE;
+                    }
+                    holdAction = GestureAction.NONE;
+                }
                 if (quickAction == GestureAction.NONE && holdAction == GestureAction.NONE) {
                     tracking = false;
                     return false;
